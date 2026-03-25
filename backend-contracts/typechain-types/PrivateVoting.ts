@@ -8,6 +8,7 @@ import type {
   FunctionFragment,
   Result,
   Interface,
+  AddressLike,
   ContractRunner,
   ContractMethod,
   Listener,
@@ -24,9 +25,13 @@ export interface PrivateVotingInterface extends Interface {
   getFunction(
     nameOrSignature:
       | "candidates"
+      | "castVote"
+      | "closeElection"
       | "createElection"
       | "electionCount"
       | "elections"
+      | "hasVoted"
+      | "tallyVotes"
   ): FunctionFragment;
 
   encodeFunctionData(
@@ -34,8 +39,16 @@ export interface PrivateVotingInterface extends Interface {
     values: [BigNumberish, BigNumberish]
   ): string;
   encodeFunctionData(
+    functionFragment: "castVote",
+    values: [BigNumberish, BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "closeElection",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
     functionFragment: "createElection",
-    values: [string]
+    values: [string, string[], BigNumberish, BigNumberish]
   ): string;
   encodeFunctionData(
     functionFragment: "electionCount",
@@ -45,8 +58,21 @@ export interface PrivateVotingInterface extends Interface {
     functionFragment: "elections",
     values: [BigNumberish]
   ): string;
+  encodeFunctionData(
+    functionFragment: "hasVoted",
+    values: [BigNumberish, AddressLike]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "tallyVotes",
+    values: [BigNumberish]
+  ): string;
 
   decodeFunctionResult(functionFragment: "candidates", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "castVote", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "closeElection",
+    data: BytesLike
+  ): Result;
   decodeFunctionResult(
     functionFragment: "createElection",
     data: BytesLike
@@ -56,6 +82,8 @@ export interface PrivateVotingInterface extends Interface {
     data: BytesLike
   ): Result;
   decodeFunctionResult(functionFragment: "elections", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "hasVoted", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "tallyVotes", data: BytesLike): Result;
 }
 
 export interface PrivateVoting extends BaseContract {
@@ -109,20 +137,55 @@ export interface PrivateVoting extends BaseContract {
     "view"
   >;
 
-  createElection: TypedContractMethod<[_title: string], [void], "nonpayable">;
+  castVote: TypedContractMethod<
+    [_electionId: BigNumberish, _candidateId: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+
+  closeElection: TypedContractMethod<
+    [_electionId: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+
+  createElection: TypedContractMethod<
+    [
+      _title: string,
+      _candidateNames: string[],
+      _startTime: BigNumberish,
+      _endTime: BigNumberish
+    ],
+    [void],
+    "nonpayable"
+  >;
 
   electionCount: TypedContractMethod<[], [bigint], "view">;
 
   elections: TypedContractMethod<
     [arg0: BigNumberish],
     [
-      [bigint, string, boolean, bigint] & {
+      [bigint, string, boolean, bigint, bigint, bigint] & {
         id: bigint;
         title: string;
         isActive: boolean;
         candidateCount: bigint;
+        startTime: bigint;
+        endTime: bigint;
       }
     ],
+    "view"
+  >;
+
+  hasVoted: TypedContractMethod<
+    [arg0: BigNumberish, arg1: AddressLike],
+    [boolean],
+    "view"
+  >;
+
+  tallyVotes: TypedContractMethod<
+    [_electionId: BigNumberish],
+    [[string[], bigint[]] & { names: string[]; voteCounts: bigint[] }],
     "view"
   >;
 
@@ -140,8 +203,27 @@ export interface PrivateVoting extends BaseContract {
     "view"
   >;
   getFunction(
+    nameOrSignature: "castVote"
+  ): TypedContractMethod<
+    [_electionId: BigNumberish, _candidateId: BigNumberish],
+    [void],
+    "nonpayable"
+  >;
+  getFunction(
+    nameOrSignature: "closeElection"
+  ): TypedContractMethod<[_electionId: BigNumberish], [void], "nonpayable">;
+  getFunction(
     nameOrSignature: "createElection"
-  ): TypedContractMethod<[_title: string], [void], "nonpayable">;
+  ): TypedContractMethod<
+    [
+      _title: string,
+      _candidateNames: string[],
+      _startTime: BigNumberish,
+      _endTime: BigNumberish
+    ],
+    [void],
+    "nonpayable"
+  >;
   getFunction(
     nameOrSignature: "electionCount"
   ): TypedContractMethod<[], [bigint], "view">;
@@ -150,13 +232,29 @@ export interface PrivateVoting extends BaseContract {
   ): TypedContractMethod<
     [arg0: BigNumberish],
     [
-      [bigint, string, boolean, bigint] & {
+      [bigint, string, boolean, bigint, bigint, bigint] & {
         id: bigint;
         title: string;
         isActive: boolean;
         candidateCount: bigint;
+        startTime: bigint;
+        endTime: bigint;
       }
     ],
+    "view"
+  >;
+  getFunction(
+    nameOrSignature: "hasVoted"
+  ): TypedContractMethod<
+    [arg0: BigNumberish, arg1: AddressLike],
+    [boolean],
+    "view"
+  >;
+  getFunction(
+    nameOrSignature: "tallyVotes"
+  ): TypedContractMethod<
+    [_electionId: BigNumberish],
+    [[string[], bigint[]] & { names: string[]; voteCounts: bigint[] }],
     "view"
   >;
 
